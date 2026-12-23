@@ -34,17 +34,21 @@ button:disabled { opacity: .45; cursor: default }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ink) }
 .primary { background: var(--teal); color: var(--on-teal); border-color: var(--teal); font-weight: 600 }
 
-/* Status banner */
-header { background: var(--band); color: #fff; padding-block: 12px 28px }
+/* Top bar and status card */
+header { background: var(--panel); padding-block: 12px 24px }
 .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px }
 .actions { display: flex; gap: 6px }
-.ghost { background: transparent; border-color: #ffffff66; color: #fff; padding-inline: 12px; font-size: 15px }
-.ghost:hover { border-color: #fff }
-#status { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 24px; align-items: center; margin-top: 20px }
-#status .big { font-size: clamp(64px, 12vw, 112px); line-height: .95; font-weight: 700; font-variant-numeric: tabular-nums }
-#status h2 { font-size: clamp(24px, 4vw, 36px); line-height: 1.1 }
-#status p { font-size: 17px; margin-top: 6px; max-width: 60ch }
-#status mark { background: var(--sun); color: #1d2a00; padding: 1px 6px; border-radius: 4px; font-weight: 600 }
+.ghost { padding-inline: 12px; font-size: 15px }
+#status { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-top: 16px; max-width: 460px; box-shadow: 0 1px 3px #0000001a }
+#status h2 { font-size: 20px }
+.state { display: flex; align-items: center; gap: 14px; margin-top: 12px }
+.state svg { flex: none; width: 56px; height: 56px; padding: 11px; border-radius: 8px; background: var(--panel); fill: none; stroke: var(--teal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.state strong { display: block; font-size: 22px; line-height: 1.25; font-weight: 600; color: var(--teal) }
+.state p { color: var(--soft); font-size: 15px }
+.lapsed-card svg { background: var(--red-tint); stroke: var(--red) }
+.lapsed-card strong { color: var(--red) }
+mark { background: var(--sun); color: #1d2a00; padding: 1px 6px; border-radius: 4px; font-weight: 600; white-space: nowrap }
+#next-ha { margin-top: 10px }
 
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 24px 40px }
 .notice { background: var(--sun-tint); padding: 10px 14px; border-radius: 8px }
@@ -68,6 +72,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding-
 .unit { background: var(--tint); border-color: var(--tint) }
 .suggested { background: var(--sun-tint); border: 2px dashed light-dark(#a87b00, #ffd23f) }
 .away { background: repeating-linear-gradient(135deg, var(--grey) 0 6px, transparent 6px 11px) var(--bg) }
+.holiday { background: light-dark(#ece4f7, #3a2c52); border-color: light-dark(#cdbce8, #5c4980) }
 .cell.lapsed::after { content: ""; position: absolute; inset: auto 0 0; height: 6px; background: var(--red) }
 .cell .expiry { color: var(--red); font-weight: 700 }
 .key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 14px; color: var(--soft) }

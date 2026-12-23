@@ -26,7 +26,9 @@ npm test
 
 - Two HA days inside one 7-day window make a valid pair, counting the first as day 1. HA on 18 Dec needs the next by 24 Dec.
 - HA expires 14 days after the later day of the latest pair. HA on 16 and 18 Dec expires on 1 Jan.
-- The expiry date itself is treated as lapsed, so plans renew at least a day before.
+- HA is still current on the expiry date, so completing a pair that day renews it. It lapses the day after.
+- A single HA on the expiry date only renews it if there was HA in the 6 days before.
+- HA can't be done on Singapore public holidays, including the Monday after one that falls on a Sunday.
 - Several activities on one day count as one HA day. Double HA is not modelled.
 
 ## How it plans
@@ -43,6 +45,7 @@ npm test
 | --- | --- |
 | `index.html`, `styles.css` | Page and design |
 | `js/engine.js` | HA rule and planner |
+| `js/holidays.js` | Public holidays for 2026 and 2027. Add new years here |
 | `js/app.js` | Display, input and saving |
 | `test/engine.test.js` | Tests |
 

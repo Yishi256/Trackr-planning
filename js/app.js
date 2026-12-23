@@ -5,6 +5,9 @@
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
     'September', 'October', 'November', 'December'];
+  const holidayName = day => HOLIDAYS[toISO(day)];
+  const HOLIDAY_DAYS = Object.keys(HOLIDAYS).map(toDay);
+  const LAST_HOLIDAY_YEAR = Math.max(...Object.keys(HOLIDAYS).map(d => Number(d.slice(0, 4))));
   const LABELS = ['Holiday', 'Leave', 'Off', 'Other'];
 
   // ---------- Dates as text ----------
@@ -27,7 +30,7 @@
     const at = iso => toISO(toDay(iso) + shift);
     return {
       done: ['2026-12-04', '2026-12-09', '2026-12-16', '2026-12-18'].map(at),
-      planned: [], cancelled: [at('2026-12-25')], weekdays: [3, 5],
+      planned: [], cancelled: [], weekdays: [3, 5],
       away: [{ from: at('2026-12-28'), to: at('2027-01-06'), label: 'Holiday' }],
       example: true,
     };
@@ -79,7 +82,7 @@
 
   const model = () => ({
     today,
-    done: state.done.map(toDay), planned: state.planned.map(toDay), cancelled: state.cancelled.map(toDay),
+    done: state.done.map(toDay).filter(d => !holidayName(d)), holidays: HOLIDAY_DAYS, planned: state.planned.map(toDay), cancelled: state.cancelled.map(toDay),
     weekdays: state.weekdays,
     away: state.away.map(a => ({ from: toDay(a.from), to: toDay(a.to), label: a.label })),
   });
@@ -106,6 +109,7 @@
 
   function kindOf(day, m) {
     const plan = HA.schedule(m);
+    if (holidayName(day)) return 'holiday';
     if (m.done.includes(day)) return 'done';
     if (plan.isAway(day)) return 'away';
     if (m.cancelled.includes(day)) return 'cancelled';
@@ -131,29 +135,38 @@
     if (openDay !== null) renderDay(openDay, m);
   }
 
+  const ICONS = {
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.7L16 9.5"/></svg>',
+    lapsed: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>',
+  };
+  const longDate = day => { const p = parts(day); return `${short(day)} ${p.y}`; };
+
   function renderStatus(m, f) {
     const s = HA.status(m.done, today);
-    let title, text;
+    let title, sub, next;
     if (s.current) {
-      title = `${s.daysLeft === 1 ? 'day' : 'days'} of HA left`;
-      text = `Expires ${full(s.expiry)}. ` + (s.renew.sessions === 1
-        ? `Do your next HA by <mark>${full(s.renew.by)}</mark> to renew it.`
-        : `To renew it, do 2 HA days within 7 days, finishing by <mark>${full(s.renew.by)}</mark>.`);
+      title = `${s.daysLeft} more ${s.daysLeft === 1 ? 'day' : 'days'} remaining`;
+      sub = `Current until ${longDate(s.expiry)}`;
+      const { sessions, by } = s.renew;
+      const when = `<mark>${by === today ? 'today' : full(by)}</mark>`;
+      if (sessions === 1) next = `Do your next HA by ${when} to renew.`;
+      else if (by === today) next = 'HA expires today. Your last HA was too long ago to pair with one today, so you’ll need 2 HA days within 7 days to be current again.';
+      else next = `To renew, do 2 HA days within 7 days, finishing by ${when}.`;
+      const gap = f.lapses.find(l => l.from > today);
+      if (gap && gap.from - 1 !== s.expiry) next += ` On your current plan, HA expires on ${full(gap.from - 1)}.`;
     } else {
-      title = s.expiry === null ? 'HA not started' : `HA lapsed on ${full(s.expiry)}`;
+      const started = s.expiry !== null;
+      title = started ? 'HA Lapsed' : 'No valid HA yet';
+      sub = started ? `Expired on ${longDate(s.expiry)}` : 'Tap the calendar to add HA you’ve done';
       const by = s.last === null ? null : s.last + HA.WINDOW;
-      text = by !== null && by >= today && s.last <= today
-        ? `You have one HA day. Do another by <mark>${full(by)}</mark> to become current.`
+      next = by !== null && by >= today
+        ? `You have one HA day. Do another by <mark>${by === today ? 'today' : full(by)}</mark> to become current.`
         : 'Do 2 HA days within 7 days to become current.';
-      if (s.expiry === null && !m.done.length) text += ' Done some already? Tap those dates in the calendar.';
     }
-    const gap = f.lapses.find(l => l.from > today);
-    if (s.current) {
-      text += gap ? ` On your current plan it lapses on ${full(gap.from)}.`
-        : ` Your current plan keeps it going to at least ${full(f.end)}.`;
-    }
-    $('status').innerHTML = `<div class="big">${s.current ? s.daysLeft : '0'}</div>
-      <div><h2>${title}</h2><p>${text}</p></div>`;
+    $('status').className = s.current ? '' : 'lapsed-card';
+    $('status').innerHTML = `<h2>Heat Acclimatisation</h2>
+      <div class="state">${ICONS[s.current ? 'ok' : 'lapsed']}<div><strong>${title}</strong><p>${sub}</p></div></div>`;
+    $('next-ha').innerHTML = next;
   }
 
   // Past planned or unit days that were never marked, since the last HA done.
@@ -162,7 +175,7 @@
     const lastDone = Math.max(today - 14, ...m.done.filter(d => d < today));
     const days = [];
     for (let d = lastDone + 1; d < today; d++) {
-      if (!m.done.includes(d) && !plan.isAway(d) && (m.planned.includes(d) || plan.isUnit(d))) days.push(d);
+      if (!m.done.includes(d) && !plan.isAway(d) && !holidayName(d) && (m.planned.includes(d) || plan.isUnit(d))) days.push(d);
     }
     $('confirm').hidden = !days.length;
     $('confirm').innerHTML = `<h3>Did you do HA on ${days.length > 1 ? 'these days' : 'this day'}?</h3>
@@ -173,14 +186,15 @@
   }
 
   function renderCalendar(m, f) {
+    $('no-holidays').hidden = month.y <= LAST_HOLIDAY_YEAR;
     $('month').textContent = `${MONTHS[month.m]} ${month.y}`;
     const first = Date.UTC(month.y, month.m, 1) / 864e5;
     const next = Date.UTC(month.y, month.m + 1, 1) / 864e5;
     const start = first - weekday(first);
     const end = next - 1 + (6 - weekday(next - 1));
-    const lapseStarts = new Set(f.lapses.map(l => l.from).filter(d => d > today));
+    const expiries = new Set(f.lapses.map(l => l.from - 1).filter(d => d >= today));
     const text = { done: ['Done', 'HA done'], planned: ['Plan', 'Planned HA'], unit: ['Unit', 'Unit HA'],
-      cancelled: ['No HA', 'No unit HA'], away: ['Away', 'Away'], suggested: ['Try', 'Suggested'] };
+      cancelled: ['No HA', 'No unit HA'], away: ['Away', 'Away'], holiday: ['PH', 'Public holiday'], suggested: ['Try', 'Suggested'] };
 
     let html = DOW.map(d => `<div class="dow">${d}</div>`).join('');
     for (let d = start; d <= end; d++) {
@@ -189,11 +203,11 @@
       if (result.days.includes(d)) kind = 'suggested';
       if (unmarked) kind = '';
       const lapsed = f.days.get(d)?.lapsed;
-      const expiry = lapseStarts.has(d);
-      const label = [full(d), d === today && 'today', kind && text[kind][1], unmarked && 'not marked as done',
-        lapsed && (expiry ? 'HA expires on your current plan' : 'HA lapsed on your current plan')].filter(Boolean).join(', ');
+      const expiry = expiries.has(d);
+      const label = [full(d), d === today && 'today', kind && text[kind][1], kind === 'holiday' && holidayName(d), unmarked && 'not marked as done',
+        expiry && 'HA expires on your current plan', lapsed && 'HA lapsed on your current plan'].filter(Boolean).join(', ');
       html += `<button class="cell ${kind} ${lapsed ? 'lapsed' : ''} ${d === today ? 'today' : ''} ${d < first || d >= next ? 'other' : ''}"
-        data-open="${d}" aria-label="${label}"><b>${parts(d).d}</b>${kind ? `<span class="short">${text[kind][0]}</span><span class="long">${text[kind][1]}</span>` : ''}${expiry ? '<span class="expiry">Expiry</span>' : ''}</button>`;
+        data-open="${d}" aria-label="${label}"><b>${parts(d).d}</b>${kind ? `<span class="short">${text[kind][0]}</span><span class="long">${kind === 'holiday' ? holidayName(d) : text[kind][1]}</span>` : ''}${expiry ? '<span class="expiry">Expiry</span>' : ''}</button>`;
     }
     const focused = document.activeElement?.dataset?.open;
     $('grid').innerHTML = html;
@@ -230,7 +244,7 @@
       const back = l.to < result.end ? l.to : null;
       const now = l.from === today;
       const isHA = d => plan.isHA(d) || days.includes(d);
-      verdict = (now ? 'Your HA isn’t current now. ' : `A lapse can’t be avoided: HA expires ${full(l.from)}. `) +
+      verdict = (now ? 'Your HA isn’t current now. ' : `A lapse can’t be avoided: HA expires on ${full(l.from - 1)} and lapses the day after. `) +
         (back !== null ? `The soonest you can be current is ${full(isHA(back + 1) ? back + 1 : back)}.` : '') +
         (lapses.length > 1 ? ` In all, ${count(lapsedDays, 'day')} lapsed.` : '') +
         (days.length ? ' This plan keeps the gap as short as possible.' : '');
@@ -267,7 +281,7 @@
   function renderDay(day, m = model()) {
     const kind = kindOf(day, m);
     const usual = m.weekdays.includes(weekday(day));
-    const options = [
+    const options = kind === 'holiday' ? [] : [
       day <= today && ['done', 'HA done'],
       day >= today && ['planned', 'Plan HA'],
       ['away', 'Away or not available'],
@@ -275,7 +289,8 @@
       ['', usual ? (day < today ? 'Not marked' : 'Unit HA as usual') : 'Nothing planned'],
     ].filter(Boolean);
     $('day-title').textContent = full(day);
-    $('day-info').textContent = result.days.includes(day) ? 'Suggested day for HA.'
+    $('day-info').textContent = kind === 'holiday' ? `Public holiday: ${holidayName(day)}. HA can’t be done on this day.`
+      : result.days.includes(day) ? 'Suggested day for HA.'
       : day < today ? 'Only days marked “HA done” count.' : 'What’s happening on this day?';
     $('day-options').innerHTML = options.map(([k, label]) =>
       `<button data-choose="${k}" aria-pressed="${k === (kind === 'unit' || (day < today && kind === 'planned') ? '' : kind)}">${label}</button>`).join('');

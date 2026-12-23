@@ -29,38 +29,44 @@
     return [...new Set(days)].sort((a, b) => a - b).reduce(addHA, { last: null, expiry: null });
   }
 
-  // A day is lapsed if HA has expired by the end of it. Renewing only on the
-  // expiry date is also treated as a lapse, which is the cautious reading.
-  const isLapsed = (before, after, day) =>
-    after.expiry === null || after.expiry <= day || before.expiry === day;
+  // HA is still current on the expiry date itself, so a pair can be completed
+  // that day to renew it. It lapses from the day after.
+  const isLapsed = (state, day) => state.expiry === null || state.expiry < day;
+
+  // Day-by-day version. Regaining HA the day after it expired still leaves a gap,
+  // so that day counts as lapsed even though it ends current.
+  const hasGap = (before, after, day) => isLapsed(after, day) || before.expiry === day - 1;
 
   function status(doneDays, today) {
     const s = replay(doneDays.filter(d => d <= today));
-    const current = s.expiry !== null && s.expiry > today;
+    const current = !isLapsed(s, today);
     let renew = null;
     if (current) {
-      const by = Math.min(s.last + WINDOW, s.expiry - 1);
-      renew = by >= today ? { sessions: 1, by } : { sessions: 2, by: s.expiry - 1 };
+      const by = Math.min(s.last + WINDOW, s.expiry);
+      renew = by >= today ? { sessions: 1, by } : { sessions: 2, by: s.expiry };
     }
     return { ...s, current, daysLeft: current ? s.expiry - today : 0, renew };
   }
 
   const inAway = (away, day) => away.some(a => day >= a.from && day <= a.to);
 
-  // model: { today, done[], planned[], cancelled[], weekdays[], away[{from,to}] }, all day numbers
+  // model: { today, done[], planned[], cancelled[], holidays[], weekdays[], away[{from,to}] },
+  // all day numbers. HA can't be done on a public holiday, so any entered there is ignored.
   function schedule(model) {
     const { today } = model;
-    const done = new Set(model.done.filter(d => d <= today));
+    const holidays = new Set(model.holidays);
+    const done = new Set(model.done.filter(d => d <= today && !holidays.has(d)));
     const planned = new Set(model.planned);
     const cancelled = new Set(model.cancelled);
     const isAway = d => inAway(model.away, d);
-    const isUnit = d => model.weekdays.includes(weekday(d)) && !cancelled.has(d) && !isAway(d);
+    const isUnit = d => model.weekdays.includes(weekday(d)) && !cancelled.has(d) && !isAway(d) && !holidays.has(d);
     return {
       isAway,
+      done: [...done],
       isUnit,
       // HA that has happened, or is expected to happen from today on
-      isHA: d => done.has(d) || (d >= today && ((planned.has(d) && !isAway(d)) || isUnit(d))),
-      canSuggest: d => d >= today && !isAway(d) && !cancelled.has(d),
+      isHA: d => done.has(d) || (d >= today && ((planned.has(d) && !isAway(d) && !holidays.has(d)) || isUnit(d))),
+      canSuggest: d => d >= today && !isAway(d) && !cancelled.has(d) && !holidays.has(d),
     };
   }
 
@@ -74,13 +80,13 @@
   function forecast(model, extra = [], end = horizon(model)) {
     const plan = schedule(model);
     const extras = new Set(extra);
-    let state = replay(model.done.filter(d => d < model.today));
+    let state = replay(plan.done.filter(d => d < model.today));
     const days = new Map();
     const lapses = [];
     for (let d = model.today; d <= end; d++) {
       const before = state;
       if (plan.isHA(d) || extras.has(d)) state = addHA(state, d);
-      const lapsed = isLapsed(before, state, d);
+      const lapsed = d === model.today && plan.done.includes(d) ? isLapsed(state, d) : hasGap(before, state, d);
       days.set(d, { lapsed, last: state.last, expiry: state.expiry, before });
       if (lapsed) {
         const open = lapses[lapses.length - 1];
@@ -93,22 +99,22 @@
 
   // Choose the extra HA days. Priorities, most important first:
   // fewest lapsed days, fewest extra sessions, then comfort (avoid back-to-back
-  // days, weekends and leaving it to the very last day).
-  const COST = { lapsed: 1e8, extra: 1e4, backToBack: 20, weekend: 3, lastDay: 4 };
+  // days, weekends and leaving it late). The expiry date itself is a last resort.
+  const COST = { lapsed: 1e8, extra: 1e4, backToBack: 20, weekend: 3, lastDay: 4, expiryDay: 40 };
 
   function suggest(model) {
     const plan = schedule(model);
     const end = horizon(model);
-    const start = replay(model.done.filter(d => d < model.today));
+    const start = replay(plan.done.filter(d => d < model.today));
     let states = [{ ...start, cost: 0, picks: null }];
 
     for (let d = model.today; d <= end; d++) {
       const next = new Map();
       const keep = (from, state, cost, picks) => {
-        if (isLapsed(from, state, d)) cost += COST.lapsed;
+        if (hasGap(from, state, d)) cost += COST.lapsed;
         // Forget details that can no longer matter, so equal states merge.
         const last = state.last !== null && d + 1 - state.last <= WINDOW ? state.last : null;
-        const expiry = state.expiry !== null && state.expiry > d ? state.expiry : null;
+        const expiry = state.expiry !== null && state.expiry >= d ? state.expiry : null;
         const key = `${last}|${expiry}`;
         const best = next.get(key);
         if (!best || cost < best.cost) next.set(key, { last, expiry, cost, picks });
@@ -124,6 +130,7 @@
           if (s.last === d - 1 || plan.isHA(d + 1)) cost += COST.backToBack;
           if (weekday(d) % 6 === 0) cost += COST.weekend;
           if (s.last === d - WINDOW || s.expiry === d + 1) cost += COST.lastDay;
+          if (s.expiry === d) cost += COST.expiryDay;
           keep(s, addHA(s, d), cost, { day: d, prev: s.picks });
         }
       }

@@ -8,6 +8,7 @@ const FILES = {
   '/index.html': ['index.html', 'text/html'],
   '/styles.css': ['styles.css', 'text/css'],
   '/js/engine.js': ['js/engine.js', 'text/javascript'],
+  '/js/holidays.js': ['js/holidays.js', 'text/javascript'],
   '/js/app.js': ['js/app.js', 'text/javascript'],
 };
 const port = process.env.PORT || 8080;
