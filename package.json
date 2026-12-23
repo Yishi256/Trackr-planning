@@ -1,0 +1,11 @@
+{
+  "name": "ha-planner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plan Heat Acclimatisation (HA) activities around leave, offs and holidays",
+  "license": "MIT",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node --test test/*.test.js"
+  }
+}

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HA Planner</title>
+<meta name="claude:search" content="Heat Acclimatisation (HA) planner. Enter past HA activities, regular unit HA days and days away, and it suggests the best dates to do HA so that it does not expire. A teal and white calendar app with a status banner, leave planner and suggested plan. Also called a heat acclimatisation tracker or currency planner.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <h1>HA Planner</h1>
+      <div class="actions">
+        <button id="undo" class="ghost" disabled>Undo</button>
+        <button id="example" class="ghost">Load example</button>
+        <button id="reset" class="ghost">Reset</button>
+      </div>
+    </div>
+    <div id="status" aria-live="polite"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p id="notice" class="notice" hidden></p>
+  <p id="sample" class="notice" hidden>You’re looking at example dates. Change anything to try it out, or press Reset to enter your own.</p>
+  <section id="confirm" class="confirm" hidden></section>
+
+  <section class="calendar" aria-labelledby="month">
+    <div class="head">
+      <h2 id="month"></h2>
+      <div class="nav">
+        <button id="prev" aria-label="Previous month">‹</button>
+        <button id="today">Today</button>
+        <button id="next" aria-label="Next month">›</button>
+      </div>
+    </div>
+    <p class="hint">Tap any day to change it. The plan updates straight away.</p>
+    <div id="grid"></div>
+    <ul class="key" aria-label="Calendar key">
+      <li><i class="done"></i>HA done</li>
+      <li><i class="planned"></i>Planned</li>
+      <li><i class="unit"></i>Unit HA day</li>
+      <li><i class="suggested"></i>Suggested</li>
+      <li><i class="away"></i>Away</li>
+      <li><i class="lapsed"></i>HA lapsed on your current plan</li>
+    </ul>
+  </section>
+
+  <section class="plan" aria-live="polite">
+    <h2>Recommended plan</h2>
+    <div id="plan"></div>
+  </section>
+
+  <section class="away-panel">
+    <h2>Days away</h2>
+    <p class="hint">Leave, offs or holidays when you can’t do HA.</p>
+    <form id="away-form" novalidate>
+      <label>First day <input type="date" id="away-from" required></label>
+      <label>Last day <input type="date" id="away-to" required></label>
+      <label>Type
+        <select id="away-label">
+          <option>Holiday</option><option>Leave</option><option>Off</option><option>Other</option>
+        </select>
+      </label>
+      <p id="away-error" class="error" role="alert" hidden></p>
+      <div class="row">
+        <button class="primary" id="away-save">Add days away</button>
+        <button type="button" id="away-cancel" hidden>Cancel</button>
+      </div>
+    </form>
+    <ul id="away-list" class="list"></ul>
+  </section>
+
+  <section class="unit-panel">
+    <h2>Usual unit HA days</h2>
+    <p class="hint">Weekdays your unit normally does HA. If one is called off, tap that date in the calendar and choose “Unit HA cancelled”.</p>
+    <div id="weekdays"></div>
+    <details>
+      <summary>How the expiry is worked out</summary>
+      <p>Two HA days inside one 7-day window make a valid pair. Count the first as day 1, so HA on 18 Dec needs the next by 24 Dec.</p>
+      <p>HA expires 14 days after the later day of your latest pair. This planner treats the expiry date itself as lapsed, so it always aims to renew at least a day before.</p>
+      <p>Several activities on one day count as one HA day. Double HA is not included.</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Unofficial planning aid, not connected to Trackr. Check Trackr for your actual HA status, and follow your unit’s and medical officer’s advice on training safely.</p>
+    <p>Your dates are saved only in this browser.</p>
+  </div>
+</footer>
+
+<dialog id="day" aria-labelledby="day-title">
+  <h2 id="day-title"></h2>
+  <p id="day-info" class="hint"></p>
+  <div id="day-options"></div>
+  <button id="day-close">Close</button>
+</dialog>
+
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
