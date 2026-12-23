@@ -91,9 +91,6 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding-
 .steps p { color: var(--soft); font-size: 15px }
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
 .plan .primary { width: 100% }
-.trips { margin-top: 16px; font-size: 15px }
-.trips li { margin-top: 6px }
-.trips .bad { color: var(--red); font-weight: 600 }
 
 /* Forms and lists */
 form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px }
@@ -102,9 +99,6 @@ form label:nth-of-type(3), form .row, form .error { grid-column: 1 / -1 }
 input, select { width: 100%; font-size: 16px; padding-inline: 10px }
 form .row { margin: 0 }
 .error { color: var(--red); font-weight: 500 }
-.list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 10px; border-bottom: 1px solid var(--line) }
-.list li span { flex: 1 1 170px }
-.list small { display: block; color: var(--soft); font-size: 14px }
 #weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 14px }
 #weekdays button { padding-inline: 2px; font-size: 15px }
 #weekdays [aria-pressed=true] { background: var(--teal); color: var(--on-teal); border-color: var(--teal) }
@@ -121,11 +115,19 @@ dialog::backdrop { background: #001c1caa }
 #day-options { display: grid; gap: 8px; margin-block: 16px }
 #day-options button { text-align: start }
 #day-options [aria-pressed=true] { border: 2px solid var(--teal); background: var(--panel) }
+#day-period { display: grid; gap: 8px }
+#day-period:not(:empty) { margin-bottom: 16px }
 #day-close { width: 100% }
 
 @media (max-width: 480px) {
   .cell { padding-inline: 3px; min-height: 60px }
   .cell.today b { margin-left: 0 }
+  #grid { gap: 4px 2px; margin-inline: -10px }
+}
+@media (max-width: 639px) {
+  .cell.suggested { padding-inline: 0 }
+  .cell.suggested b { padding-left: 2px }
+  .cell.suggested span:not(.expiry) { width: 100%; text-align: center; font-size: clamp(7.5px, 2.45vw, 11px); letter-spacing: -.2px }
 }
 @media (min-width: 640px) {
   .cell { min-height: 76px }
@@ -134,5 +136,9 @@ dialog::backdrop { background: #001c1caa }
 }
 @media (min-width: 900px) {
   main { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: 40px }
-  .notice, .confirm { grid-column: 1 / -1 }
+  .notice, .confirm, .unit-panel { grid-column: 1 / -1 }
+}
+@media (min-width: 900px) and (max-width: 1060px) {
+  .cell.suggested { padding-inline: 2px }
+  .cell.suggested span:not(.expiry) { font-size: 12px }
 }

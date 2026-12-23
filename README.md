@@ -6,6 +6,10 @@ Enter the HA you've done, your unit's usual HA days and when you'll be away. The
 
 This is an unofficial planning aid. It is not connected to Trackr, so check Trackr for your actual status.
 
+## Try it
+
+https://yishi256.github.io/Trackr-planning/ (works once GitHub Pages is turned on for this repo)
+
 ## Run it
 
 Open `index.html` in a browser. There is nothing to install.

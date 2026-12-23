@@ -17,7 +17,6 @@
   };
   const short = day => { const p = parts(day); return `${p.d} ${MONTHS[p.m].slice(0, 3)}`; };
   const full = day => `${DOW[weekday(day)]} ${short(day)}${parts(day).y === parts(today).y ? '' : ' ' + parts(day).y}`;
-  const range = (a, b) => (a === b ? full(a) : `${full(a)} to ${full(b)}`);
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   // ---------- State ----------
@@ -98,6 +97,7 @@
   }
 
   function setDay(day, kind) {
+    if (editing !== null) resetForm(); // this can split or reorder the period being edited
     commit(s => {
       const iso = toISO(day);
       for (const k of ['done', 'planned', 'cancelled']) s[k] = s[k].filter(d => d !== iso);
@@ -128,7 +128,6 @@
     renderConfirm(m);
     renderCalendar(m, asPlanned);
     renderPlan(m, asPlanned);
-    renderAway();
     renderWeekdays();
     $('sample').hidden = !state.example;
     $('undo').disabled = !undoStack.length;
@@ -194,7 +193,7 @@
     const end = next - 1 + (6 - weekday(next - 1));
     const expiries = new Set(f.lapses.map(l => l.from - 1).filter(d => d >= today));
     const text = { done: ['Done', 'HA done'], planned: ['Plan', 'Planned HA'], unit: ['Unit', 'Unit HA'],
-      cancelled: ['No HA', 'No unit HA'], away: ['Away', 'Away'], holiday: ['PH', 'Public holiday'], suggested: ['Try', 'Suggested'] };
+      cancelled: ['No HA', 'No unit HA'], away: ['Away', 'Away'], holiday: ['PH', 'Public holiday'], suggested: ['Suggested', 'Suggested'] };
 
     let html = DOW.map(d => `<div class="dow">${d}</div>`).join('');
     for (let d = start; d <= end; d++) {
@@ -250,25 +249,8 @@
         (days.length ? ' This plan keeps the gap as short as possible.' : '');
     }
 
-    const trips = m.away.filter(a => a.to >= today && a.to <= result.end).sort((a, b) => a.from - b.from).map(a => {
-      let lapse = null;
-      for (let d = Math.max(a.from, today); d <= a.to && lapse === null; d++) if (result.forecast.days.get(d).lapsed) lapse = d;
-      return `<li>${a.label}, ${range(a.from, a.to)}: ${lapse === null ? 'HA stays current' : `<span class="bad">HA lapsed from ${full(lapse)}</span>`}</li>`;
-    });
-
     $('plan').innerHTML = `<p class="verdict ${lapses.length ? 'bad' : ''}">${verdict}</p>
-      ${steps.length ? `<ul class="steps">${steps.join('')}</ul><button class="primary" id="accept">Add ${days.length === 1 ? 'it' : `all ${days.length}`} to my plan</button>` : ''}
-      ${trips.length ? `<div class="trips"><h3>${days.length ? 'With this plan' : 'While you’re away'}</h3><ul>${trips.join('')}</ul></div>` : ''}`;
-  }
-
-  function renderAway() {
-    const rows = state.away.map((a, i) => ({ ...a, i })).sort((a, b) => a.from.localeCompare(b.from));
-    $('away-list').innerHTML = rows.map(a => {
-      const from = toDay(a.from), to = toDay(a.to);
-      return `<li><span>${range(from, to)}<small>${a.label}, ${count(to - from + 1, 'day')}</small></span>
-        <button data-edit="${a.i}" aria-label="Edit ${a.label} ${range(from, to)}">Edit</button>
-        <button data-delete="${a.i}" aria-label="Delete ${a.label} ${range(from, to)}">Delete</button></li>`;
-    }).join('') || '<li>No days away yet.</li>';
+      ${steps.length ? `<ul class="steps">${steps.join('')}</ul><button class="primary" id="accept">Add ${days.length === 1 ? 'it' : `all ${days.length}`} to my plan</button>` : ''}`;
   }
 
   function renderWeekdays() {
@@ -294,6 +276,12 @@
       : day < today ? 'Only days marked “HA done” count.' : 'What’s happening on this day?';
     $('day-options').innerHTML = options.map(([k, label]) =>
       `<button data-choose="${k}" aria-pressed="${k === (kind === 'unit' || (day < today && kind === 'planned') ? '' : kind)}">${label}</button>`).join('');
+
+    // Days away are managed from here: edit loads the form, remove clears every day at once.
+    const i = m.away.findIndex(a => day >= a.from && day <= a.to);
+    const a = m.away[i];
+    $('day-period').innerHTML = !a ? '' : `<button data-edit="${i}">Edit period</button>
+      ${a.to > a.from ? `<button data-delete="${i}">Remove whole period (${short(a.from)} to ${short(a.to)})</button>` : ''}`;
   }
 
   // ---------- Events ----------
@@ -331,6 +319,7 @@
       s.weekdays = s.weekdays.includes(n) ? s.weekdays.filter(x => x !== n) : [...s.weekdays, n];
     });
     else if (edit) {
+      closeDay();
       editing = Number(edit);
       const a = state.away[editing];
       $('away-from').value = a.from; $('away-to').value = a.to; $('away-label').value = a.label;
@@ -338,7 +327,7 @@
       $('away-save').textContent = 'Save changes';
       $('away-cancel').hidden = false;
       $('away-from').focus();
-    } else if (del) { resetForm(); commit(s => s.away.splice(Number(del), 1)); }
+    } else if (del) { resetForm(); commit(s => s.away.splice(Number(del), 1)); closeDay(); }
     else if (b.id === 'accept') { const days = result.days.map(toISO); commit(s => s.planned.push(...days)); }
   });
 

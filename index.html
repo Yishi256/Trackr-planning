@@ -28,6 +28,20 @@
   <p id="sample" class="notice" hidden>You’re looking at example dates. Change anything to try it out, or press Reset to enter your own.</p>
   <section id="confirm" class="confirm" hidden></section>
 
+  <section class="unit-panel">
+    <h2>Usual unit HA days</h2>
+    <p class="hint">Weekdays your unit normally does HA. If one is called off, tap that date in the calendar and choose “Unit HA cancelled”.</p>
+    <div id="weekdays"></div>
+    <details>
+      <summary>How the expiry is worked out</summary>
+      <p>Two HA days inside one 7-day window make a valid pair. Count the first as day 1, so HA on 18 Dec needs the next by 24 Dec.</p>
+      <p>HA expires 14 days after the later day of your latest pair. You’re still current on the expiry date, so finishing a pair that day renews it. HA lapses the day after.</p>
+      <p>A single HA on the expiry date only renews it if you also did HA in the 6 days before.</p>
+      <p>HA can’t be done on public holidays, so they never count and are never suggested.</p>
+      <p>Several activities on one day count as one HA day. Double HA is not included.</p>
+    </details>
+  </section>
+
   <section class="calendar" aria-labelledby="month">
     <div class="head">
       <h2 id="month"></h2>
@@ -74,21 +88,6 @@
         <button type="button" id="away-cancel" hidden>Cancel</button>
       </div>
     </form>
-    <ul id="away-list" class="list"></ul>
-  </section>
-
-  <section class="unit-panel">
-    <h2>Usual unit HA days</h2>
-    <p class="hint">Weekdays your unit normally does HA. If one is called off, tap that date in the calendar and choose “Unit HA cancelled”.</p>
-    <div id="weekdays"></div>
-    <details>
-      <summary>How the expiry is worked out</summary>
-      <p>Two HA days inside one 7-day window make a valid pair. Count the first as day 1, so HA on 18 Dec needs the next by 24 Dec.</p>
-      <p>HA expires 14 days after the later day of your latest pair. You’re still current on the expiry date, so finishing a pair that day renews it. HA lapses the day after.</p>
-      <p>A single HA on the expiry date only renews it if you also did HA in the 6 days before.</p>
-      <p>HA can’t be done on public holidays, so they never count and are never suggested.</p>
-      <p>Several activities on one day count as one HA day. Double HA is not included.</p>
-    </details>
   </section>
 </main>
 
@@ -103,6 +102,7 @@
   <h2 id="day-title"></h2>
   <p id="day-info" class="hint"></p>
   <div id="day-options"></div>
+  <div id="day-period"></div>
   <button id="day-close">Close</button>
 </dialog>
 
